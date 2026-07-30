@@ -1,0 +1,20 @@
+# 00-installer-config.yaml.example
+#
+# Exemplo de config de rede com IP fixo pro Ubuntu Server.
+# Copie pra /etc/netplan/00-installer-config.yaml no notebook real
+# e ajuste os valores — NÃO versione a cópia com dados reais.
+
+network:
+  ethernets:
+    enp0s3:  # confira o nome real da sua interface com `ip a`
+      dhcp4: no
+      addresses: [192.168.88.50/24]  # IP fixo do notebook na rede local
+      routes:
+        - to: default
+          via: 192.168.88.1  # IP do mikrotik (gateway)
+      nameservers:
+        addresses: [8.8.8.8, 1.1.1.1]
+  version: 2
+
+# Depois de editar, aplique com:
+#   sudo netplan apply

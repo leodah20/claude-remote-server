@@ -1,0 +1,26 @@
+# Segredos e credenciais — NUNCA versionar
+*.env
+.env.*
+*.key
+*.pem
+*_private_key*
+wireguard/*.conf
+!wireguard/*.conf.example
+
+# Configs reais (versionamos só os .example)
+notebook/netplan/*.yaml
+!notebook/netplan/*.yaml.example
+mikrotik/*-real.rsc
+
+# IPs, senhas e endereços reais anotados durante o setup
+notas-pessoais.md
+credenciais.txt
+
+# Sistema
+.DS_Store
+*.swp
+*.log
+node_modules/
+__pycache__/
+.vscode/
+.idea/

@@ -1,0 +1,14 @@
+# logind.conf.snippet
+#
+# Trecho a aplicar em /etc/systemd/logind.conf
+# pra impedir que o notebook hiberne/suspenda ao fechar a tampa.
+#
+# O setup.sh já aplica isso automaticamente — este arquivo serve
+# como referência/documentação do que é alterado.
+
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+
+# Depois de editar manualmente, reinicie o serviço:
+#   sudo systemctl restart systemd-logind
