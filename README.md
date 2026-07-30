@@ -1,5 +1,8 @@
 # claude-remote-server
 
+[![shellcheck](https://github.com/leodah20/claude-remote-server/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/leodah20/claude-remote-server/actions/workflows/shellcheck.yml)
+[![license](https://img.shields.io/github/license/leodah20/claude-remote-server)](LICENSE)
+
 Servidor pessoal 24/7 (notebook + MikroTik + WireGuard) pra rodar o Claude Code de qualquer lugar, direto do celular, com acesso seguro aos meus repositórios sem expor nenhuma porta pra internet.
 
 ## Por que esse projeto
@@ -48,10 +51,12 @@ Passo a passo detalhado em [`docs/`](docs/):
 
 ```
 claude-remote-server/
+├── .github/workflows/     # CI (shellcheck nos scripts bash)
 ├── docs/                  # arquitetura e troubleshooting
 ├── mikrotik/              # scripts .rsc do RouterOS (versionados, com placeholders)
 ├── notebook/              # configs de sistema (netplan, systemd) e script de setup
-└── scripts/               # automações auxiliares (ex: subir sessões tmux)
+├── scripts/               # automações auxiliares (ex: subir sessões tmux)
+└── LICENSE                # MIT
 ```
 
 ## Licença
