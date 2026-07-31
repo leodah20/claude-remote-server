@@ -13,11 +13,16 @@ Também é uma forma de aplicar na prática conceitos de rede (VPN, firewall, ro
 
 ## Como funciona
 
-```
-[Celular] --WireGuard VPN--> [MikroTik] --rede local--> [Notebook 24/7]
-                                                          - Ubuntu Server
-                                                          - Claude Code CLI
-                                                          - tmux (sessões persistentes)
+```mermaid
+flowchart LR
+    Celular["📱 Celular\napp WireGuard"]
+    MikroTik["🌐 MikroTik\nRouterOS 7+\ngateway VPN · firewall · DDNS"]
+    Notebook["💻 Notebook 24/7\nUbuntu Server\nClaude Code CLI · tmux"]
+    Cloud(["☁️ Anthropic Cloud\nprocessamento de IA"])
+
+    Celular -- "WireGuard VPN\nUDP 13231 · ChaCha20" --> MikroTik
+    MikroTik -- "rede local (cabo)" --> Notebook
+    Notebook -. "prompts / respostas" .-> Cloud
 ```
 
 - O **MikroTik** funciona como gateway VPN: só quem tem a chave WireGuard autorizada consegue entrar na rede — nenhuma porta SSH/HTTP fica exposta publicamente.

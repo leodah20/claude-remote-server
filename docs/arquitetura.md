@@ -2,35 +2,16 @@
 
 ## Visão geral
 
-```
-                    ┌─────────────┐
-                    │   Celular   │
-                    │ (WireGuard  │
-                    │  + app      │
-                    │  Claude)    │
-                    └──────┬──────┘
-                           │ VPN WireGuard (UDP, criptografado)
-                           │ sem porta exposta pra internet
-                    ┌──────▼──────┐
-                    │  MikroTik   │
-                    │  RouterOS   │
-                    │  - gateway  │
-                    │    VPN      │
-                    │  - firewall │
-                    │  - DDNS     │
-                    └──────┬──────┘
-                           │ rede local (cabo, se possível)
-                    ┌──────▼──────┐
-                    │  Notebook   │
-                    │  Ubuntu     │
-                    │  Server     │
-                    │  - Claude   │
-                    │    Code CLI │
-                    │  - tmux     │
-                    │    (1 sessão│
-                    │    por      │
-                    │    projeto) │
-                    └─────────────┘
+```mermaid
+flowchart TB
+    Celular["📱 Celular\nWireGuard + app Claude\n10.10.10.2/24"]
+    MikroTik["🌐 MikroTik · RouterOS 7+\ninterface wg-mobile · 10.10.10.1/24\ngateway VPN · firewall · DDNS"]
+    Notebook["💻 Notebook · Ubuntu Server\n192.168.88.50\nClaude Code CLI · tmux (1 sessão/projeto)"]
+    Cloud(["☁️ Anthropic Cloud\nprocessamento de IA"])
+
+    Celular -- "VPN WireGuard (UDP)\ncriptografado · sem porta\nexposta pra internet" --> MikroTik
+    MikroTik -- "rede local\n(cabo, se possível)" --> Notebook
+    Notebook -. "prompts / respostas" .-> Cloud
 ```
 
 ## Decisões técnicas
@@ -57,11 +38,27 @@ A maioria dos planos residenciais de internet no Brasil usa IP dinâmico (muda d
 
 ## Fluxo de uma sessão de código
 
-1. Celular conecta na VPN WireGuard → ganha um IP dentro da rede `10.10.10.0/24`
-2. Celular acessa o notebook (`192.168.88.50`) via SSH ou pelo Remote Control do Claude Code
-3. `tmux attach -t <projeto>` reconecta na sessão já existente (ou cria uma nova)
-4. Claude Code processa os prompts na nuvem, executa comandos locais no notebook (git, testes, build)
-5. Ao fechar o app/perder conexão, a sessão tmux continua rodando — nada se perde
+```mermaid
+sequenceDiagram
+    participant C as Celular
+    participant M as MikroTik
+    participant N as Notebook
+    participant A as Anthropic Cloud
+
+    C->>M: conecta na VPN WireGuard
+    M-->>C: IP dentro de 10.10.10.0/24
+    C->>N: SSH / Remote Control (192.168.88.50)
+    N->>N: tmux attach -t <projeto> (retoma ou cria)
+    loop sessão de código
+        C->>N: prompt
+        N->>A: encaminha o prompt
+        A-->>N: resposta / próximo comando
+        N->>N: executa git, testes, build localmente
+        N-->>C: resultado
+    end
+    C--xN: app fecha / conexão cai
+    Note over N: sessão tmux continua rodando — nada se perde
+```
 
 ## Segurança — resumo das camadas
 
