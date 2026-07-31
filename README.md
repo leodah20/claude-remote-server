@@ -29,7 +29,7 @@ flowchart LR
 - O **notebook** fica sempre ligado, com o Claude Code rodando dentro de sessões `tmux` (uma por projeto), então nada morre se o celular perder conexão.
 - O processamento de IA roda 100% na nuvem da Anthropic — o notebook só guarda os repositórios e executa os comandos locais (git, build, testes) que o Claude decide rodar.
 
-Detalhes técnicos completos em [`docs/arquitetura.md`](docs/arquitetura.md).
+Detalhes técnicos completos em [`docs/arquitetura.md`](docs/arquitetura.md), com [mapa de arquitetura interativo](https://htmlpreview.github.io/?https://github.com/leodah20/claude-remote-server/blob/main/docs/architecture-map.html) (`docs/architecture-map.html`).
 
 ## Pré-requisitos
 

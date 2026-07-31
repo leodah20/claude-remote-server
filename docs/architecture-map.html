@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-remote-server — Architecture Map</title>
+<style>
+  :root {
+    --bg: #F2F6F4;
+    --surface: #FFFFFF;
+    --surface-alt: #EAF0EE;
+    --border: rgba(15,90,84,0.14);
+    --border-strong: rgba(15,90,84,0.30);
+    --text: #101A18;
+    --text-muted: #4E5D5A;
+    --text-faint: #85958F;
+    --accent: #0F5A54;
+    --accent-strong: #0B4440;
+    --accent-bg: rgba(15,90,84,0.08);
+    --live: #2E7D32;
+    --live-bg: rgba(46,125,50,0.12);
+    --warn: #B23B2E;
+    --warn-bg: rgba(178,59,46,0.08);
+    --mono-accent: #A8631F;
+    --code-bg: rgba(15,90,84,0.06);
+    --shadow: 0 1px 2px rgba(16,26,24,0.05), 0 8px 24px rgba(16,26,24,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B1614;
+      --surface: #10201D;
+      --surface-alt: #142825;
+      --border: rgba(140,215,205,0.14);
+      --border-strong: rgba(140,215,205,0.28);
+      --text: #E7F2EF;
+      --text-muted: #9DB5AF;
+      --text-faint: #62807A;
+      --accent: #52C7B8;
+      --accent-strong: #92E0D4;
+      --accent-bg: rgba(82,199,184,0.10);
+      --live: #6FCF6F;
+      --live-bg: rgba(111,207,111,0.13);
+      --warn: #E38273;
+      --warn-bg: rgba(227,130,115,0.12);
+      --mono-accent: #E0A458;
+      --code-bg: rgba(82,199,184,0.08);
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px rgba(0,0,0,0.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B1614; --surface: #10201D; --surface-alt: #142825;
+    --border: rgba(140,215,205,0.14); --border-strong: rgba(140,215,205,0.28);
+    --text: #E7F2EF; --text-muted: #9DB5AF; --text-faint: #62807A;
+    --accent: #52C7B8; --accent-strong: #92E0D4; --accent-bg: rgba(82,199,184,0.10);
+    --live: #6FCF6F; --live-bg: rgba(111,207,111,0.13);
+    --warn: #E38273; --warn-bg: rgba(227,130,115,0.12);
+    --mono-accent: #E0A458; --code-bg: rgba(82,199,184,0.08);
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px rgba(0,0,0,0.4);
+  }
+  :root[data-theme="light"] {
+    --bg: #F2F6F4; --surface: #FFFFFF; --surface-alt: #EAF0EE;
+    --border: rgba(15,90,84,0.14); --border-strong: rgba(15,90,84,0.30);
+    --text: #101A18; --text-muted: #4E5D5A; --text-faint: #85958F;
+    --accent: #0F5A54; --accent-strong: #0B4440; --accent-bg: rgba(15,90,84,0.08);
+    --live: #2E7D32; --live-bg: rgba(46,125,50,0.12);
+    --warn: #B23B2E; --warn-bg: rgba(178,59,46,0.08);
+    --mono-accent: #A8631F; --code-bg: rgba(15,90,84,0.06);
+    --shadow: 0 1px 2px rgba(16,26,24,0.05), 0 8px 24px rgba(16,26,24,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent-bg); }
+  .mono { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", monospace; }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+
+  nav.toc {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 28px 18px 40px 26px; border-right: 1px solid var(--border);
+  }
+  .toc-brand {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 4px;
+  }
+  .toc-title {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-weight: 700; font-size: 17.5px; color: var(--text); margin-bottom: 22px; letter-spacing: -0.01em;
+  }
+  .toc-group-label {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); margin: 0 0 6px;
+  }
+  .toc a {
+    display: block; font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-size: 14.5px; text-decoration: none; color: var(--text-muted); padding: 5px 8px; margin: 0 -8px;
+    border-radius: 5px; transition: background-color 120ms ease, color 120ms ease; line-height: 1.3;
+  }
+  .toc a:hover { background: var(--surface-alt); color: var(--text); }
+  .toc a.active { background: var(--accent-bg); color: var(--accent-strong); }
+  .toc-toggle { display: none; }
+
+  main { padding: 44px 44px 90px; min-width: 0; }
+  .container-wide { max-width: 100%; }
+
+  header.hero { margin-bottom: 40px; }
+  .eyebrow {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mono-accent); margin: 0 0 10px;
+  }
+  h1.title {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -0.015em; margin: 0 0 10px;
+    text-wrap: balance; color: var(--text);
+  }
+  p.tagline {
+    font-size: 19px; font-style: italic; color: var(--text-muted); max-width: 62ch; margin: 0 0 20px; text-wrap: balance;
+  }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .badge {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-size: 13.5px; letter-spacing: 0.02em; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border-strong); color: var(--text-muted); background: var(--surface-alt); white-space: nowrap;
+  }
+  .badge.live { color: var(--live); background: var(--live-bg); border-color: transparent; }
+  .badge.accent { color: var(--accent-strong); background: var(--accent-bg); border-color: transparent; }
+
+  section { margin-bottom: 50px; scroll-margin-top: 20px; }
+  h2.section-title {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
+    margin: 0 0 16px; display: flex; align-items: baseline; gap: 10px;
+  }
+  h2.section-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .section-hint {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+    font-size: 13px; color: var(--text-faint); font-weight: 400; white-space: nowrap;
+  }
+  p { max-width: 68ch; }
+  code { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 0.88em; background: var(--code-bg); color: var(--mono-accent); padding: 0.1em 0.4em; border-radius: 4px; }
+
+  /* diagram */
+  .diagram-canvas-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 12px; box-shadow: var(--shadow); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 14px; color: var(--text-muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-client { background: var(--accent); }
+  .dot-gateway { background: var(--mono-accent); }
+  .dot-host { background: var(--live); }
+  .dot-external { background: var(--text-faint); }
+
+  #archSvg { width: 100%; height: auto; display: block; }
+  #archSvg .node-rect { fill: var(--surface-alt); stroke: var(--border-strong); stroke-width: 1.4; transition: stroke 140ms ease, stroke-width 140ms ease, opacity 140ms ease; }
+  #archSvg .node[data-cat="client"] .node-rect { stroke: var(--accent); }
+  #archSvg .node[data-cat="gateway"] .node-rect { stroke: var(--mono-accent); }
+  #archSvg .node[data-cat="host"] .node-rect { stroke: var(--live); }
+  #archSvg .node[data-cat="external"] .node-rect { stroke: var(--text-faint); stroke-dasharray: 3 3; }
+  #archSvg .node-label { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 14.5px; fill: var(--text); pointer-events: none; }
+  #archSvg .node-label tspan.muted { fill: var(--text-muted); font-size: 13px; }
+  #archSvg .edge-path { fill: none; stroke: var(--border-strong); stroke-width: 1.3; transition: stroke 140ms ease, stroke-width 140ms ease, opacity 140ms ease; }
+  #archSvg .edge-path.dashed { stroke-dasharray: 4 4; }
+  #archSvg .edge-label { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 12.5px; fill: var(--text-faint); pointer-events: none; }
+  #archSvg.flow-active .node:not(.hl) .node-rect, #archSvg.flow-active .node:not(.hl) .node-label { opacity: 0.32; }
+  #archSvg.flow-active .edge-path:not(.hl) { opacity: 0.15; }
+  #archSvg.flow-active .edge-label:not(.hl) { opacity: 0.2; }
+  #archSvg .node.hl .node-rect { stroke-width: 2.4; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 40%, transparent)); }
+  #archSvg .edge-path.hl { stroke: var(--accent); stroke-width: 2; }
+  #archSvg .edge-label.hl { fill: var(--accent-strong); opacity: 1; }
+  #archSvg .node { cursor: default; }
+
+  /* decision layer cards */
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .layer-card { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 8px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .layer-card:nth-child(5n+2) { border-top-color: var(--mono-accent); }
+  .layer-card:nth-child(5n+3) { border-top-color: var(--live); }
+  .layer-card:nth-child(5n+4) { border-top-color: var(--warn); }
+  .layer-card:nth-child(5n+5) { border-top-color: var(--accent-strong); }
+  .layer-card h4 { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 15px; margin: 0 0 6px; color: var(--text); }
+  .layer-card p { font-size: 15.5px; color: var(--text-muted); margin: 0; }
+
+  /* table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  thead th { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); background: var(--surface-alt); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* flow list */
+  ol.flow { list-style: none; counter-reset: flow; margin: 0; padding: 0; }
+  ol.flow li { counter-increment: flow; position: relative; padding: 4px 0 20px 40px; font-size: 16.5px; }
+  ol.flow li::before {
+    content: counter(flow); position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent-bg); color: var(--accent-strong);
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ol.flow li::after { content: ""; position: absolute; left: 13px; top: 30px; bottom: 0; width: 1px; background: var(--border); }
+  ol.flow li:last-child::after { display: none; }
+
+  /* callouts */
+  .callout { border-radius: 10px; padding: 13px 16px; font-size: 16px; border: 1px solid var(--border); margin-bottom: 10px; background: var(--warn-bg); border-color: transparent; }
+  .callout-label {
+    font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 12.5px;
+    letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 5px; color: var(--warn);
+  }
+
+  footer.page-footer { max-width: 100%; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14.5px; color: var(--text-faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  footer.page-footer code { font-size: 13.5px; }
+
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    nav.toc { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 16px 20px; }
+    .toc-groups { display: none; }
+    .toc-groups.open { display: block; }
+    .toc-toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, monospace; font-size: 14px;
+      color: var(--accent); background: var(--accent-bg); border: none; border-radius: 6px; padding: 7px 12px; cursor: pointer;
+    }
+    main { padding: 30px 20px 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="toc" aria-label="Sumário">
+    <p class="toc-brand">docs/architecture-map</p>
+    <p class="toc-title">claude-remote-server</p>
+    <button class="toc-toggle" id="tocToggle" aria-expanded="false" aria-controls="tocGroups">☰ Seções</button>
+    <div class="toc-groups" id="tocGroups">
+      <p class="toc-group-label">Mapa</p>
+      <a href="#overview" data-nav>Visão geral</a>
+      <a href="#diagram" data-nav>Topologia</a>
+      <a href="#decisions" data-nav>Decisões técnicas</a>
+      <a href="#security" data-nav>Camadas de segurança</a>
+      <a href="#flow" data-nav>Fluxo de sessão</a>
+      <a href="#limits" data-nav>Limitações</a>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero container-wide" id="overview">
+      <p class="eyebrow">architecture map · self-hosted homelab</p>
+      <h1 class="title">claude-remote-server</h1>
+      <p class="tagline">Notebook + MikroTik + WireGuard rodando o Claude Code de qualquer lugar, direto do celular — sem expor nenhuma porta pra internet.</p>
+      <div class="badge-row">
+        <span class="badge live">24/7 self-hosted</span>
+        <span class="badge accent">WireGuard · ChaCha20</span>
+        <span class="badge accent">RouterOS 7+</span>
+        <span class="badge">MIT licensed</span>
+      </div>
+    </header>
+
+    <section id="diagram">
+      <h2 class="section-title">Topologia <span class="section-hint">passe o mouse num nó</span></h2>
+      <div class="diagram-canvas-wrap">
+        <div class="legend">
+          <span class="legend-item"><i class="dot dot-client"></i>Cliente</span>
+          <span class="legend-item"><i class="dot dot-gateway"></i>Gateway</span>
+          <span class="legend-item"><i class="dot dot-host"></i>Host 24/7</span>
+          <span class="legend-item"><i class="dot dot-external"></i>Externo</span>
+        </div>
+        <svg id="archSvg" viewBox="0 0 1000 300" role="img" aria-label="Diagrama de topologia: celular, mikrotik, notebook e nuvem da anthropic">
+          <!-- edges -->
+          <path class="edge-path" data-edge="1" d="M210,210 L360,210" />
+          <path class="edge-path" data-edge="2" d="M590,210 L740,210" />
+          <path class="edge-path dashed" data-edge="3" d="M850,160 L850,92" />
+
+          <text class="edge-label" data-edge="1" x="285" y="192" text-anchor="middle">
+            <tspan x="285" dy="0">WireGuard VPN</tspan>
+            <tspan x="285" dy="14">UDP 13231 · ChaCha20</tspan>
+          </text>
+          <text class="edge-label" data-edge="2" x="665" y="192" text-anchor="middle">
+            <tspan x="665" dy="0">rede local</tspan>
+            <tspan x="665" dy="14">cabo, se possível</tspan>
+          </text>
+          <text class="edge-label" data-edge="3" x="895" y="118" text-anchor="start">
+            <tspan x="895" dy="0">prompts /</tspan>
+            <tspan x="895" dy="14">respostas</tspan>
+          </text>
+
+          <!-- nodes -->
+          <g class="node" data-cat="client" data-node="celular">
+            <rect class="node-rect" x="20" y="160" width="190" height="100" rx="10" ry="10" />
+            <text class="node-label" x="34" y="184">
+              <tspan x="34" dy="0">CELULAR</tspan>
+              <tspan class="muted" x="34" dy="19">app WireGuard</tspan>
+              <tspan class="muted" x="34" dy="16">chave própria, revogável</tspan>
+              <tspan class="muted" x="34" dy="16">10.10.10.2/24</tspan>
+            </text>
+          </g>
+
+          <g class="node" data-cat="gateway" data-node="mikrotik">
+            <rect class="node-rect" x="360" y="160" width="230" height="100" rx="10" ry="10" />
+            <text class="node-label" x="374" y="184">
+              <tspan x="374" dy="0">MIKROTIK</tspan>
+              <tspan class="muted" x="374" dy="19">RouterOS 7+ · wg-mobile</tspan>
+              <tspan class="muted" x="374" dy="16">firewall UDP-only · DDNS</tspan>
+              <tspan class="muted" x="374" dy="16">10.10.10.1/24</tspan>
+            </text>
+          </g>
+
+          <g class="node" data-cat="host" data-node="notebook">
+            <rect class="node-rect" x="740" y="160" width="220" height="100" rx="10" ry="10" />
+            <text class="node-label" x="754" y="184">
+              <tspan x="754" dy="0">NOTEBOOK</tspan>
+              <tspan class="muted" x="754" dy="19">Ubuntu Server</tspan>
+              <tspan class="muted" x="754" dy="16">Claude Code + tmux</tspan>
+              <tspan class="muted" x="754" dy="16">192.168.88.50</tspan>
+            </text>
+          </g>
+
+          <g class="node" data-cat="external" data-node="cloud">
+            <rect class="node-rect" x="750" y="20" width="200" height="72" rx="10" ry="10" />
+            <text class="node-label" x="764" y="46">
+              <tspan x="764" dy="0">ANTHROPIC CLOUD</tspan>
+              <tspan class="muted" x="764" dy="19">processamento de IA</tspan>
+            </text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section id="decisions">
+      <h2 class="section-title">Decisões técnicas</h2>
+      <div class="grid-cards">
+        <div class="layer-card">
+          <h4>WireGuard, não porta aberta</h4>
+          <p>Expor SSH/HTTP direto significa ficar visível pra scanners 24/7. Com VPN, a rede fica invisível — só um peer com chave privada inicia conexão.</p>
+        </div>
+        <div class="layer-card">
+          <h4>VPN no MikroTik</h4>
+          <p>O roteador já é o ponto de entrada natural. O notebook nunca fica exposto — existe só dentro da rede local, atrás do gateway.</p>
+        </div>
+        <div class="layer-card">
+          <h4>tmux, não sessão solta</h4>
+          <p>Sobrevive a queda de sinal e troca de rede. <code>tmux attach</code> retoma o trabalho exatamente onde parou.</p>
+        </div>
+        <div class="layer-card">
+          <h4>Notebook velho, não VPS</h4>
+          <p>Zero mensalidade, dados ficam comigo, hardware parado volta a ser útil — e montar do zero vale mais de portfólio.</p>
+        </div>
+        <div class="layer-card">
+          <h4>DDNS no MikroTik</h4>
+          <p>IP residencial no Brasil costuma ser dinâmico. <code>/ip cloud</code> mantém endereço fixo sem reconfigurar o celular a cada troca.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="security">
+      <h2 class="section-title">Camadas de segurança</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Camada</th><th>Proteção</th></tr></thead>
+          <tbody>
+            <tr><td>Rede</td><td>WireGuard — nenhuma porta SSH/HTTP exposta publicamente</td></tr>
+            <tr><td>Autenticação VPN</td><td>Chave assimétrica por peer, revogável individualmente</td></tr>
+            <tr><td>Firewall MikroTik</td><td>Só aceita UDP na porta do WireGuard; resto bloqueado por padrão</td></tr>
+            <tr><td>Repositório</td><td><code>.gitignore</code> bloqueia qualquer chave, IP real ou senha</td></tr>
+            <tr><td>Sessão</td><td>tmux isola cada projeto, sem expor um pro outro</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="flow">
+      <h2 class="section-title">Fluxo de uma sessão</h2>
+      <ol class="flow">
+        <li>Celular conecta na VPN WireGuard → ganha IP dentro de <code>10.10.10.0/24</code></li>
+        <li>Celular acessa o notebook (<code>192.168.88.50</code>) via SSH ou Remote Control do Claude Code</li>
+        <li><code>tmux attach -t &lt;projeto&gt;</code> reconecta na sessão existente, ou cria uma nova</li>
+        <li>Claude Code processa os prompts na nuvem, executa comandos locais no notebook (git, testes, build)</li>
+        <li>Ao fechar o app / perder conexão, a sessão tmux continua rodando — nada se perde</li>
+      </ol>
+    </section>
+
+    <section id="limits">
+      <h2 class="section-title">Limitações conhecidas</h2>
+      <div class="callout">
+        <span class="callout-label">sem redundância</span>
+        Depende de disponibilidade do notebook e da internet residencial — sem failover.
+      </div>
+      <div class="callout">
+        <span class="callout-label">energia</span>
+        Sem bateria no notebook, uma queda de energia derruba tudo até a energia voltar.
+      </div>
+      <div class="callout">
+        <span class="callout-label">ddns</span>
+        Pode levar alguns minutos pra propagar após mudança de IP público.
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span class="mono">github.com/leodah20/claude-remote-server</span>
+      <span class="mono">gerado a partir de docs/arquitetura.md</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+  (function () {
+    var toggle = document.getElementById('tocToggle');
+    var groups = document.getElementById('tocGroups');
+    if (toggle && groups) {
+      toggle.addEventListener('click', function () {
+        var open = groups.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+    var links = Array.prototype.slice.call(document.querySelectorAll('a[data-nav]'));
+    var sections = links.map(function (link) {
+      var id = link.getAttribute('href').slice(1);
+      return { link: link, el: document.getElementById(id) };
+    }).filter(function (s) { return s.el; });
+    function onScroll() {
+      var pos = window.scrollY + 120;
+      var current = sections[0];
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].el.offsetTop <= pos) current = sections[i];
+      }
+      sections.forEach(function (s) { s.link.classList.remove('active'); });
+      if (current) current.link.classList.add('active');
+    }
+    document.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+
+  (function () {
+    var svg = document.getElementById('archSvg');
+    if (!svg) return;
+    var edges = {
+      celular: ['1'], mikrotik: ['1', '2'], notebook: ['2', '3'], cloud: ['3']
+    };
+    var nodeEls = Array.prototype.slice.call(svg.querySelectorAll('.node'));
+    nodeEls.forEach(function (node) {
+      var id = node.getAttribute('data-node');
+      node.addEventListener('mouseenter', function () {
+        svg.classList.add('flow-active');
+        node.classList.add('hl');
+        (edges[id] || []).forEach(function (edgeId) {
+          svg.querySelectorAll('[data-edge="' + edgeId + '"]').forEach(function (el) { el.classList.add('hl'); });
+        });
+      });
+      node.addEventListener('mouseleave', function () {
+        svg.classList.remove('flow-active');
+        svg.querySelectorAll('.hl').forEach(function (el) { el.classList.remove('hl'); });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
